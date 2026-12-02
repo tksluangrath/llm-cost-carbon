@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
-"""Step 1 verify: runs the pinned ccusage binary with --json against each
-tested source subcommand and asserts the output parses as JSON with the
-expected top-level keys. Zero rows for a source is a pass (no local usage
-history for that host) -- the bar is valid shape, not non-empty data.
-
-ponytail: no test framework here on purpose -- this is the actual smoke
-check the plan's Step 1 verify condition names, run standalone against a
-live subprocess. Shape assertions on captured fixtures live in
-tests/test_models_data.py and (Step 2) tests/test_ccusage_adapter.py.
-"""
+"""Live check: run the pinned ccusage for each source and check the JSON shape.
+Zero rows is a pass."""
 import json
 import subprocess
 import sys

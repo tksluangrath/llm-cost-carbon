@@ -1,11 +1,4 @@
-"""MCP server (cost-only v1): registers list_models, estimate, compare,
-ledger_summary, export_ledger.
-
-Built against `mcp==2.0.0`'s installed API, which renamed the plan's
-"FastMCP" to `mcp.server.mcpserver.MCPServer` -- same role (function ->
-tool registration, pydantic-validated request/response at the wire
-boundary), different class name. Flagged in the Step 3/4 status report.
-"""
+"""MCP server with tools: list_models, estimate, compare, ledger_summary, export_ledger."""
 from dataclasses import dataclass
 from datetime import date
 from subprocess import CalledProcessError, TimeoutExpired
@@ -24,7 +17,6 @@ from llm_cost_carbon.adapters.parser import (
 )
 from llm_cost_carbon.calc.reconcile import MODELS, ReconciledResult, reconcile
 
-KNOWN_CCUSAGE_SOURCES = ("claude", "codex", "opencode", "pi", "amp")
 PARSERS = {
     "claude": parse_claude_daily,
     "codex": parse_codex_daily,
@@ -119,7 +111,7 @@ def estimate(
             raise ValueError(f"invalid window: {window!r}")
 
     capture_reason = None
-    if host is None or host not in KNOWN_CCUSAGE_SOURCES:  # whitelist before fetch_daily()
+    if host not in PARSERS:  # whitelist before fetch_daily()
         capture_status, usage = "not_covered", None
     else:
         try:
@@ -146,8 +138,7 @@ def compare(models: list[str], input_tokens: int, output_tokens: int) -> Compari
         for m in models
     ]
     results.sort(key=lambda r: r.usd_cost)
-    # One ledger entry per compare() call, not per model -- it's one
-    # logical query even though it touches N models internally.
+    # One ledger entry per call, not per model.
     ledger.append(tool="compare", models_compared=models)
     return ComparisonTable(results=results)
 

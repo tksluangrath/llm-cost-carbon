@@ -1,7 +1,10 @@
-"""Step 3 verify: reconcile() unit tests, no I/O."""
+"""reconcile() unit tests, no I/O."""
+from datetime import date
+
 import pytest
 
 from llm_cost_carbon.adapters.parser import UsageRecord
+from llm_cost_carbon.calc.constants import STALENESS_THRESHOLD_DAYS
 from llm_cost_carbon.calc.reconcile import ModelNotFoundError, reconcile
 
 MODEL = "llama-3.1-8b"  # models.json: $0.18 / million output tokens
@@ -51,4 +54,5 @@ def test_usage_present_uses_ccusage_cost_directly_not_recomputed():
 def test_citations_and_stale_populate_from_model_row():
     result = reconcile(None, MODEL, 0, 0, "not_covered", None)
     assert result.citations == ["Together.ai, https://www.together.ai/models/llama-3-1-8b, accessed 2026-07-29"]
-    assert result.stale is False  # last_verified 2026-07-29, well under 90 days as of any 2026 run
+    expected = (date.today() - date(2026, 7, 29)).days > STALENESS_THRESHOLD_DAYS
+    assert result.stale is expected

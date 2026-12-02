@@ -1,7 +1,4 @@
-"""reconcile() -- pure reconciliation of captured usage or manual token
-estimates against the model pricing table. No subprocess/MCP imports:
-capture_status is decided by the caller (server.py's estimate()), not here.
-"""
+"""Turns captured usage or manual token counts into a priced result."""
 import json
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -52,9 +49,7 @@ def reconcile(
         usd_cost = usage.usd_cost
         source = "captured"
     else:
-        # ponytail: models.json only prices output tokens (see its
-        # per-row price_source notes) -- input_tokens plays no part in
-        # the estimated-path math, by design of the pricing table.
+        # ponytail: models.json only prices output tokens.
         usd_cost = (output_tokens or 0) * row["usd_price_per_million_output_tokens"] / 1_000_000
         source = "estimated"
 

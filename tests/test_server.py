@@ -1,10 +1,4 @@
-"""Step 4 verify: in-process MCP client round-trips all 3 tools.
-
-Uses `mcp.client.Client`, which connects to an `MCPServer` in-process (no
-stdio/subprocess) -- the in-process client boundary claude-plan.md's Testing
-Approach calls for, built on this installed mcp version's own testing
-helper rather than a hand-rolled transport.
-"""
+"""In-process MCP client tests for the server's tools (mcp.client.Client, no stdio)."""
 import json
 import subprocess
 from datetime import date
@@ -242,17 +236,10 @@ def anyio_backend():
     return "asyncio"
 
 
-# --- Step 4b: _select_window() window filtering ---
+# --- _select_window() window filtering ---
 #
-# claude-sonnet-5 (the fixture's real multi-day model) isn't in
-# models.json's pricing table -- that's models.json's own pre-existing,
-# flagged-out-of-scope gap (see claude-plan.md's "open finding"), not
-# something this step touches. reconcile() raises ModelNotFoundError for
-# any model it doesn't price, so conditions 1-3 (which need claude-sonnet-5's
-# real multi-day numbers) exercise _select_window() directly rather than the
-# full estimate() tool. Condition 4 (zero-match handling) and condition 5
-# (window validation) don't need a priced Claude model, so those go through
-# the real estimate() tool end to end.
+# The window tests call _select_window() directly on the claude fixture.
+# Zero-match handling and window validation go through estimate().
 
 
 def test_window_today_selects_most_recent_day(monkeypatch):

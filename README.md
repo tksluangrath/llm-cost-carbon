@@ -1,28 +1,34 @@
 # llm-cost-carbon
 
-An MCP (Model Context Protocol) server that answers one question about LLM
-inference: "what did this cost in dollars" — reconciling real, captured
-usage (via the `ccusage` CLI) with manual token-count estimates, in one
-place. It ships as an MCP tool layer only: a local Python process, stdio
-transport, no proxy, no daemon, no paid APIs, no cloud infrastructure. An
-agent (e.g. Claude Code) calls tools (`list_models`, `estimate`, `compare`,
-`ledger_summary`, `export_ledger`) on demand.
+An MCP server that tells you what LLM calls cost in dollars. It can read your actual usage through the [ccusage](https://github.com/ccusage/ccusage) CLI, or estimate cost from token counts you give it.
 
-v1 scope is cost-only — no carbon/energy modeling. See "Why this is
-cost-only" below.
+It runs as a local Python process over stdio. There is no proxy, no cloud service, and no paid API.
+
+The name says "carbon", but this version only does cost. See [Why no carbon](#why-no-carbon).
+
+## Tools
+
+- `list_models`: the models it knows, with price, source, and the date the price was checked.
+- `estimate`: cost for one model. Pass `host` (`claude`, `codex`, `opencode`, `pi`, or `amp`) to use your ccusage data, or pass `input_tokens` and `output_tokens` to estimate. `window` can be `today`, `all`, or a date like `2026-07-29`.
+- `compare`: cost of the same token counts across several models, cheapest first.
+- `ledger_summary`: total spend so far. `scope` is `session` or `project`.
+- `export_ledger`: raw ledger rows as `json` or `csv`, with optional `since` and `until`.
+
+Each result says whether the cost was `captured` (from ccusage) or `estimated`. Prices older than 90 days are marked `stale`.
+
+## Requirements
+
+- Python 3.11 or newer
+- [uv](https://docs.astral.sh/uv/)
+- `npx`, only if you use `host` (ccusage runs through `npx`)
 
 ## Setup
 
 ```bash
-uv sync
+uv sync --extra dev
 ```
 
-Requires Python 3.11+ and `npx` on PATH (`ccusage` runs via `npx`, pinned to
-a specific version in `src/llm_cost_carbon/calc/constants.py`) — `npx` is
-only invoked when `estimate()` is called with a `host`; a plain token-count
-estimate needs neither `npx` nor a network connection.
-
-Quick check that it's working, no Claude Code required:
+Quick check:
 
 ```bash
 uv run python -c "
@@ -31,73 +37,55 @@ print(estimate(model='llama-3.1-8b', input_tokens=1000, output_tokens=1000))
 "
 ```
 
-To use it from Claude Code, register it as an MCP server:
+## Use it from Claude Code
 
 ```bash
 claude mcp add llm-cost-carbon -e PYTHONPATH=/path/to/llm-cost-carbon/src -- /path/to/llm-cost-carbon/.venv/bin/python3 -m llm_cost_carbon.server
 ```
 
-Replace `/path/to/llm-cost-carbon` with the absolute path to your clone
-(`pwd` from the repo root gives it to you). This form runs the venv's
-Python directly instead of going through `uv run`. `uv run` depends on an
-editable-install `.pth` file that `uv` writes as a hidden file on macOS,
-and Python 3.13's `site.py` skips hidden `.pth` files, so `uv run python -m
-llm_cost_carbon.server` fails with "Connection closed" when Claude Code
-tries to start it.
+Replace `/path/to/llm-cost-carbon` with the full path to your clone.
 
-If you're using Claude Code, `.claude/skills/llm-cost/SKILL.md` ships a
-`/llm-cost` skill that calls these tools directly in chat instead of
-answering pricing/spend questions from memory.
+This calls the venv's Python directly instead of `uv run`. On macOS, uv's editable-install `.pth` file can be hidden, Python 3.13 skips it, and the server fails to start with "Connection closed".
 
-## Test
+The repo also has a `/llm-cost` skill in `.claude/skills/llm-cost/` that tells Claude to use these tools for cost questions.
+
+## Tests
 
 ```bash
 uv run pytest
 ```
 
-CI (`.github/workflows/tests.yml`) runs the same suite via `uv` on every
-push and PR to `main`.
+GitHub Actions runs the tests on every push to `main` and every pull request.
+
+Two live checks are in `scripts/`:
+
+- `python scripts/smoke_ccusage.py` runs the pinned ccusage for each source and checks the output shape.
+- `scripts/compare_test.sh` asks `claude -p` to call the tools. The server must be registered first.
 
 ## Project layout
 
-- `src/llm_cost_carbon/adapters/` — normalizes ccusage output into usage records
-- `src/llm_cost_carbon/calc/` — pricing constants and cost calculations
-- `src/llm_cost_carbon/data/` — model pricing data
-- `src/llm_cost_carbon/ledger.py` — local append-only spend ledger (`~/.llm-cost-carbon/ledger.jsonl`)
-- `scripts/smoke_ccusage.py` — live smoke check against the real ccusage binary
-- `scripts/compare_test.sh` — live end-to-end check: drives a real `claude -p` session against all 5 MCP tools
-- `planning/` — design docs and revision history
+```
+src/llm_cost_carbon/
+  server.py        MCP tools
+  ledger.py        Local spend ledger
+  adapters/        Reads ccusage output
+  calc/            Pricing math and constants
+  data/models.json Model prices and sources
+tests/             pytest tests and ccusage fixtures
+scripts/           Live checks
+```
 
-## ccusage attribution
+## Data and privacy
 
-Real usage capture delegates entirely to
-[ccusage](https://github.com/ccusage/ccusage) (MIT license), which parses
-local session logs for supported hosts (Claude Code, Codex, OpenCode,
-pi-agent, Amp) and exposes `--json` output. This project normalizes that
-output into one schema; it doesn't reimplement usage capture.
+- Reads only ccusage's local session logs, through the pinned ccusage version.
+- Every `estimate` and `compare` call adds one line to `~/.llm-cost-carbon/ledger.jsonl` (folder mode `0700`, file mode `0600`). It stores the model, cost, source, and time. Delete it with `rm -rf ~/.llm-cost-carbon/`.
+- The only network call is `npx` looking up ccusage, and only when you pass `host`.
+- No telemetry.
 
-## Data handling
+## Why no carbon
 
-- **Read locally:** only local `ccusage` session log files, via the pinned
-  `ccusage` CLI — nothing else on disk is read.
-- **Write locally:** every `estimate()`/`compare()` call appends one line
-  to a local ledger at `~/.llm-cost-carbon/ledger.jsonl` (directory `0700`,
-  file `0600`) — model, cost, source, and timestamp only, nothing else.
-  This is what `ledger_summary`/`export_ledger` read back. Delete it
-  anytime with `rm -rf ~/.llm-cost-carbon/`; nothing depends on it existing.
-- **Network:** `npx ccusage@<pinned version>` performs an npm registry
-  lookup on each invocation — a real network call, made only when
-  `estimate()` is called with a `host` argument. Token-count-only estimates
-  make no network call at all. The ledger is local-only; nothing about it
-  ever goes over the network.
-- **Telemetry:** none. This project sends nothing anywhere.
+A carbon estimate needs the model's parameter count. Closed models like Claude and GPT don't publish theirs, and a guessed number would be misleading. So carbon is left out for now.
 
-## Why this is cost-only, not cost-and-carbon
+## License
 
-The original scope included carbon/energy modeling: FLOP-based Wh/gCO2
-estimates layered on top of cost. It's cut from v1. A physically grounded
-carbon model needs public parameter counts, and the models people
-actually ask about cost for, closed ones like Claude and GPT, don't
-publish those. A carbon number built on a guessed parameter count would
-be worse than no carbon number at all, so it stays out until that
-changes.
+MIT. ccusage is also MIT.

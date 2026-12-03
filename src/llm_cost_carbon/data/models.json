@@ -1,5 +1,5 @@
 {
-  "_finding": "Scope reduction, 2026-07-29: params, params_provenance, precision, wh_per_1k_output_tokens, and gco2_per_1k_output_tokens are cut -- they existed only to support FLOP-based energy modeling, which is out of scope for the cost-only v1. Worth flagging rather than silently acting on: the ORIGINAL reason this table was restricted to 5 dense, published-parameter, open-weight models (Llama/Mistral/Qwen) was that closed models (Claude, GPT) don't have credible public parameter counts, which mattered only for FLOP math. That constraint is now moot for a pure pricing table -- a cost-only tool's model list should probably prioritize the models people actually ask about cost for (Claude, GPT included), not the models that happened to have public param counts. Not changed in this pass, since the instruction was to trim the existing 5, not silently swap the list -- flagged here as a named follow-up decision for the user before Step 2 resumes. RESOLVED 2026-08-20: Claude Opus 5, Claude Sonnet 5, GPT-5.6-sol, and GPT-5.6-luna added below, sourced from Anthropic's and OpenAI's live pricing pages.",
+  "_finding": "Output-token prices only. Energy and carbon fields were removed when the project became cost-only.",
   "models": [
     {
       "model": "llama-3.1-8b",

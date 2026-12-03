@@ -1,4 +1,4 @@
-"""Step 2 verify: contract tests per tested ccusage source subcommand.
+"""Contract tests for each supported ccusage source.
 
 claude and codex are tested against real, non-empty checked-in fixtures --
 every assertion there is a verified observation. opencode/pi/amp's real

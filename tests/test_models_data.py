@@ -1,11 +1,4 @@
-"""Step 1 verify (cost-only v1, scope-reduced 2026-07-29): data/models.json
-has 5-10 entries, each with pricing + a source reference + last_verified.
-
-Trimmed from the pre-reduction version: params, params_provenance,
-precision, wh_per_1k_output_tokens, gco2_per_1k_output_tokens and their
-assertions are gone along with FLOP-based energy modeling. What's left
-below still applies unchanged to a cost-only tool.
-"""
+"""data/models.json has 5-10 entries, each with a price, a source, and last_verified."""
 import json
 import re
 from datetime import date, datetime

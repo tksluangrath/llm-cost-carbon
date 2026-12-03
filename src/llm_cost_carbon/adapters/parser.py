@@ -88,17 +88,12 @@ parse_pi_daily = partial(_parse_dict_shaped_daily, source="pi")
 parse_amp_daily = partial(_parse_dict_shaped_daily, source="amp")
 
 
-def fetch_daily(source: str, version: str = CCUSAGE_VERSION, timeout: int = 60) -> dict:
+def fetch_daily(source: str) -> dict:
     """Run pinned `ccusage <source> daily --json`. Errors propagate to the caller."""
     result = subprocess.run(
-        ["npx", "--yes", f"ccusage@{version}", source, "daily", "--json"],
-        shell=False,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
+        ["npx", "--yes", f"ccusage@{CCUSAGE_VERSION}", source, "daily", "--json"],
+        capture_output=True, text=True, timeout=60, check=True,
     )
-    if result.returncode != 0:
-        raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
     return json.loads(result.stdout)
 
 

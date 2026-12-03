@@ -15,7 +15,7 @@ from llm_cost_carbon.adapters.parser import (
     parse_opencode_daily,
     parse_pi_daily,
 )
-from llm_cost_carbon.calc.reconcile import MODELS, ReconciledResult, reconcile
+from llm_cost_carbon.calc.reconcile import MODELS, EstimateResult, reconcile
 
 PARSERS = {
     "claude": parse_claude_daily,
@@ -42,18 +42,6 @@ class ModelTable:
 
 
 @dataclass
-class EstimateResult:
-    model: str
-    usd_cost: float
-    source: str             # "captured" | "estimated"
-    capture_status: str
-    capture_reason: str | None
-    citations: list[str]
-    last_verified: str
-    stale: bool
-
-
-@dataclass
 class ComparisonTable:
     results: list[EstimateResult]
 
@@ -66,19 +54,6 @@ class SummaryResult:
     estimated_usd: float
     call_count: int
     date_range: tuple[str, str]
-
-
-def _to_estimate_result(result: ReconciledResult) -> EstimateResult:
-    return EstimateResult(
-        model=result.model,
-        usd_cost=result.usd_cost,
-        source=result.source,
-        capture_status=result.capture_status,
-        capture_reason=result.capture_reason,
-        citations=result.citations,
-        last_verified=MODELS[result.model]["last_verified"],
-        stale=result.stale,
-    )
 
 
 @mcp.tool()
@@ -127,14 +102,14 @@ def estimate(
 
     result = reconcile(usage, model, input_tokens, output_tokens, capture_status, capture_reason)
     ledger.append(tool="estimate", model=result.model, usd_cost=result.usd_cost, source=result.source)
-    return _to_estimate_result(result)
+    return result
 
 
 @mcp.tool()
 def compare(models: list[str], input_tokens: int, output_tokens: int) -> ComparisonTable:
     """Ranked $ cost table across models, always 'estimated' mode."""
     results = [
-        _to_estimate_result(reconcile(None, m, input_tokens, output_tokens, "not_covered", None))
+        reconcile(None, m, input_tokens, output_tokens, "not_covered", None)
         for m in models
     ]
     results.sort(key=lambda r: r.usd_cost)

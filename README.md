@@ -1,6 +1,6 @@
 # llm-cost-carbon
 
-An MCP server that tells you what LLM calls cost in dollars. It can read your real usage through the [ccusage](https://github.com/ccusage/ccusage) CLI, or estimate cost from token counts you give it.
+An MCP server that tells you what LLM calls cost in dollars. It can read your actual usage through the [ccusage](https://github.com/ccusage/ccusage) CLI, or estimate cost from token counts you give it.
 
 It runs as a local Python process over stdio. There is no proxy, no cloud service, and no paid API.
 
@@ -9,7 +9,7 @@ The name says "carbon", but this version only does cost. See [Why no carbon](#wh
 ## Tools
 
 - `list_models`: the models it knows, with price, source, and the date the price was checked.
-- `estimate`: cost for one model. Pass `host` (`claude`, `codex`, `opencode`, `pi`, or `amp`) to use real ccusage data, or pass `input_tokens` and `output_tokens` to estimate. `window` can be `today`, `all`, or a date like `2026-07-29`.
+- `estimate`: cost for one model. Pass `host` (`claude`, `codex`, `opencode`, `pi`, or `amp`) to use your ccusage data, or pass `input_tokens` and `output_tokens` to estimate. `window` can be `today`, `all`, or a date like `2026-07-29`.
 - `compare`: cost of the same token counts across several models, cheapest first.
 - `ledger_summary`: total spend so far. `scope` is `session` or `project`.
 - `export_ledger`: raw ledger rows as `json` or `csv`, with optional `since` and `until`.
@@ -59,7 +59,7 @@ GitHub Actions runs the tests on every push to `main` and every pull request.
 
 Two live checks are in `scripts/`:
 
-- `python scripts/smoke_ccusage.py` runs the real ccusage for each source and checks the output shape.
+- `python scripts/smoke_ccusage.py` runs the pinned ccusage for each source and checks the output shape.
 - `scripts/compare_test.sh` asks `claude -p` to call the tools. The server must be registered first.
 
 ## Project layout

@@ -49,7 +49,7 @@ def reconcile(
         usd_cost = usage.usd_cost
         source = "captured"
     else:
-        # ponytail: models.json only prices output tokens.
+        # models.json only prices output tokens.
         usd_cost = (output_tokens or 0) * row["usd_price_per_million_output_tokens"] / 1_000_000
         source = "estimated"
 
